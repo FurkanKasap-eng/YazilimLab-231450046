@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mini WAF</title>
+    <link rel="stylesheet" href="/static/stil.css">
+</head>
+{% set yonetim = session.giris and request.path == '/panel' %}
+<body class="{{ 'yonetim' if yonetim }}">
+    <header>
+        <a class="logo" href="/"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z"/><path d="M7.500 9l2 6 2.500-4 2.500 4 2-6"/></svg> Mini WAF</a>
+        <nav>
+            {% if yonetim %}
+            <small>GENEL</small>
+            <a href="/panel#genel">Genel bakış</a>
+            <a href="/panel#olaylar">Güvenlik olayları</a>
+            <small>GÜVENLİK</small>
+            <a href="/panel#koruma">WAF ve eşik</a>
+            <a href="/panel#kurallar">Kurallar</a>
+            <small>MAKİNE ÖĞRENMESİ</small>
+            <a href="/panel#veri">Veri seti</a>
+            <a href="/panel#model">Random Forest</a>
+            <a href="/panel#karsilastirma">Model karşılaştırma</a>
+            <small>SİSTEM</small>
+            {% endif %}
+            <a href="/">Mağaza</a>
+            {% if not yonetim %}<a href="/panel">Yönetim paneli</a>{% endif %}
+            {% if session.giris %}<a href="/cikis">Çıkış</a>{% endif %}
+        </nav>
+    </header>
+    <main>
+        {% block icerik %}{% endblock %}
+    </main>
+</body>
+</html>

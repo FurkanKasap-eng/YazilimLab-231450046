@@ -1,0 +1,142 @@
+{% extends "temel.html" %}
+{% block icerik %}
+<div class="ust" id="genel">
+    <div><h1>Güvenlik genel bakış</h1><p class="soluk">Koruma durumu ve güvenlik olayları tek ekranda.</p></div>
+    <span class="durum {{ 'iyi' if ayarlar.acik else 'kotu' }}">● {{ "Koruma aktif" if ayarlar.acik else "Koruma devre dışı" }}</span>
+</div>
+
+<div class="ikili ayarlar" id="koruma">
+    <div class="kart">
+        <h2>Koruma</h2>
+        <svg class="kalkan {{ 'acik' if ayarlar.acik else 'kapali' }}" viewBox="0 0 100 100" fill="none" stroke="currentColor">
+            <circle cx="50" cy="50" r="46" stroke-dasharray="4 6" class="don"/><circle cx="50" cy="50" r="37" opacity=".35"/>
+            <path d="M50 24l20 8v15c0 14-9 23-20 29-11-6-20-15-20-29V32z" stroke-width="3"/>
+            {% if ayarlar.acik %}<path d="M41 49l7 7 12-13" stroke-width="3"/>{% else %}<path d="M42 41l16 16M58 41L42 57" stroke-width="3"/>{% endif %}
+        </svg>
+        <form action="/waf-ac-kapat" method="post">
+            <p class="durum {{ 'iyi' if ayarlar.acik else 'kotu' }}">{{ "WAF açık" if ayarlar.acik else "WAF kapalı" }}</p><br>
+            <button>{{ "WAF'ı kapat" if ayarlar.acik else "WAF'ı aç" }}</button>
+        </form>
+        <p>Ban için ceza sayacın: <b>{{ ceza }} / {{ ceza_limiti }}</b></p>
+    </div>
+    <div class="kart">
+        <h2>Eşik değeri (threshold)</h2>
+        <p>Puan bu sayıya ulaşırsa istek engellenir.</p>
+        <form action="/esik-degistir" method="post">
+            <input type="number" name="esik" min="1" max="20" value="{{ ayarlar.esik }}" aria-label="Eşik değeri">
+            <button>Kaydet</button>
+        </form>
+    </div>
+</div>
+
+<div class="sayilar">
+    <div><b>{{ toplam }}</b>Toplam olay</div>
+    {% for tur, sayi in sayilar.items() %}
+    <div><b>{{ sayi }}</b>{{ tur }}</div>
+    {% endfor %}
+</div>
+
+<div class="kart">
+    <h2>Olay dağılımı</h2>
+    {% set renk = {'SQL Injection':'#ef4444', 'XSS':'#f59e0b', 'Çok İstek':'#22d3ee', 'ML Tahmini':'#8b5cf6', 'Hatalı Giriş':'#3b82f6'} %}
+    <div class="grafik">
+        <svg viewBox="0 0 42 42" width="190" height="190">
+            <circle cx="21" cy="21" r="15.915" fill="none" stroke="#e8e0cf" stroke-width="5"/>
+            {% set ns = namespace(bas=25) %}
+            {% for tur, sayi in sayilar.items() if sayi %}{% set yuzde = sayi * 100 / toplam %}
+            <circle cx="21" cy="21" r="15.915" fill="none" stroke="{{ renk[tur] }}" stroke-width="5" stroke-dasharray="{{ yuzde }} {{ 100 - yuzde }}" stroke-dashoffset="{{ ns.bas }}"><title>{{ tur }}: {{ sayi }} (%{{ yuzde|round|int }})</title></circle>
+            {% set ns.bas = ns.bas - yuzde %}{% endfor %}
+            <text x="21" y="23.500" text-anchor="middle" font-size="7" fill="#2d2a24">{{ toplam }}</text>
+        </svg>
+        <div class="cubuklar">
+            {% set en = sayilar.values()|max %}
+            {% for tur, sayi in sayilar.items() %}
+            <p class="cubuk-satir"><span>{{ tur }}</span><b><i style="width: {{ (sayi * 100 / en) if en else 0 }}%; background: {{ renk[tur] }}"></i></b> {{ sayi }}</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="kart" id="veri">
+    <h2>Veri seti ve öğrenme</h2>
+    <p>Hocanın veri seti yüklü: <b>{{ hoca.istek }}</b> istek, <b class="kotu">{{ hoca.saldirilar|length }}</b> saldırı. Model açılışta bunu da öğrenir.</p>
+    <p>Siteden öğrenilen yeni saldırı: <b>{{ ogrenilenler|length }}</b> (ogrenilen.csv dosyasına kaydedilir)</p>
+    <details>
+        <summary>Hocanın veri setindeki saldırılar</summary>
+        <table><tr><th>Veri</th><th>Tür</th></tr>
+        {% for s in hoca.saldirilar %}<tr><td class="kod">{{ s.veri }}</td><td>{{ s.tur }}</td></tr>{% endfor %}
+        </table>
+    </details>
+    <details {{ 'open' if ogrenilenler }}>
+        <summary>Öğrenilen saldırılar</summary>
+        <table><tr><th>Veri</th></tr>
+        {% for s in ogrenilenler|reverse %}<tr><td class="kod">{{ s }}</td></tr>{% else %}<tr><td>Henüz yok.</td></tr>{% endfor %}
+        </table>
+    </details>
+</div>
+
+<div class="kart" id="karsilastirma">
+    <h2>Model karşılaştırması</h2>
+    <p>Üç model aynı {{ veri.egitim }} örnekle eğitildi, hiç görmediği {{ veri.test }} örnekte ve hocanın 100 isteğinde test edildi.</p>
+    <div class="kaydir"><table>
+        <tr><th>Model</th><th>Test doğruluğu</th><th>Yakalanan saldırı</th><th>Yanlış alarm</th><th>Hocanın verisi</th></tr>
+        {% for m in modeller %}
+        <tr><td>{{ m.ad }}</td><td><b>%{{ m.dogruluk }}</b></td><td>{{ m.yakalanan }} / {{ m.saldiri }}</td><td>{{ m.yanlis }} / {{ m.normal }}</td><td><b>{{ m.hoca }} / {{ m.istek }}</b></td></tr>
+        {% endfor %}
+    </table></div>
+    <h3>Hocanın verisinde doğru sayısı</h3>
+    {% for m in modeller %}
+    <p class="cubuk-satir"><span>{{ m.ad }}</span><i class="mavi" style="width: {{ m.hoca * 3 }}px"></i> {{ m.hoca }}</p>
+    {% endfor %}
+    <p class="soluk">Sitede Random Forest kullanılıyor.</p>
+</div>
+
+<div class="kart" id="olaylar">
+<h2>Son kayıtlar</h2>
+<input type="search" id="ara" placeholder="Listedeki kayıtlarda ara (IP, tür, veri)" aria-label="Kayıt ara">
+<div class="kaydir">
+<table id="kayitlar">
+    <tr><th>Zaman</th><th>IP</th><th>Tür</th><th>Gönderilen veri</th><th>Puan</th></tr>
+    {% for kayit in kayitlar %}
+    <tr><td class="tek">{{ kayit["zaman"] }}</td><td class="tek">{{ kayit["ip"] }}</td>
+        <td><span class="etiket {{ {'SQL Injection': 'sql', 'XSS': 'xss', 'ML Tahmini': 'ml'}.get(kayit['tur'], '') }}">{{ kayit["tur"] }}</span></td>
+        <td class="kod">{{ kayit["veri"] }}</td><td>{{ kayit["puan"] }}</td></tr>
+    {% else %}
+    <tr><td colspan="5">Henüz kayıt yok.</td></tr>
+    {% endfor %}
+</table>
+</div>
+</div>
+
+<div class="kart" id="model">
+    <h2>Random Forest veri seti</h2>
+    <p>Toplam <b>{{ veri.toplam }}</b> örnek (kaynak: HttpParamsDataset, GitHub). {{ veri.egitim }} eğitim, {{ veri.test }} test.</p>
+    <p class="cubuk-satir"><span>Normal</span><i class="yesil" style="width: {{ veri.normal * 300 / veri.toplam }}px"></i> {{ veri.normal }}</p>
+    <p class="cubuk-satir"><span>Saldırı</span><i class="kirmizi" style="width: {{ veri.saldiri * 300 / veri.toplam }}px"></i> {{ veri.saldiri }}</p>
+    <h3>Türlere göre</h3>
+    <table><tr><th>Tür</th><th>Örnek sayısı</th></tr>
+    {% for tur, sayi in veri.turler.items() %}<tr><td>{{ {'norm':'Normal','sqli':'SQL Injection','xss':'XSS','cmdi':'Komut enjeksiyonu','path-traversal':'Dizin atlama'}.get(tur, tur) }}</td><td>{{ sayi }}</td></tr>{% endfor %}
+    </table>
+</div>
+
+<div class="kart" id="kurallar">
+<h2>Kurallar</h2>
+<div class="kaydir">
+<table>
+    <tr><th>Tür</th><th>Kural</th><th>Desen (regex)</th><th>Puan</th></tr>
+    {% for kural in kurallar %}
+    <tr><td>{{ kural.tur }}</td><td>{{ kural.ad }}</td><td class="kod">{{ kural.desen }}</td><td>{{ kural.puan }}</td></tr>
+    {% endfor %}
+</table>
+</div>
+</div>
+
+<script>
+document.getElementById("ara").oninput = function () {
+    var yazi = this.value.toLowerCase();
+    document.querySelectorAll("#kayitlar tr").forEach(function (satir, sira) {
+        if (sira > 0) satir.hidden = satir.textContent.toLowerCase().indexOf(yazi) === -1;
+    });
+};
+</script>
+{% endblock %}

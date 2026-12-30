@@ -1,0 +1,19 @@
+{% extends "temel.html" %}
+{% block icerik %}
+<p class="durum kotu">İstek engellendi</p>
+<h1>{{ tur }} saldırısı tespit edildi</h1>
+
+<p class="puan"><b>{{ puan }}</b> puan aldı, eşik değeri {{ esik }}</p>
+<div class="cubuk">
+    <div class="dolu" style="width: {{ [puan * 5, 100]|min }}%"></div>
+    <div class="esik" style="left: {{ esik * 5 }}%"><span>eşik {{ esik }}</span></div>
+</div>
+
+<table>
+    <tr><th>Yakalayan kural</th><th>Tür</th><th>Puan</th></tr>
+    {% for kural in bulunanlar %}
+    <tr><td>{{ kural.ad }}</td><td>{{ kural.tur }}</td><td>+{{ kural.puan }}</td></tr>
+    {% endfor %}
+</table>
+<p><a href="/">Mağazaya dön</a></p>
+{% endblock %}

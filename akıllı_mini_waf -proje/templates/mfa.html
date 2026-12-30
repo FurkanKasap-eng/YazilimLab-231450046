@@ -1,0 +1,17 @@
+{% extends "temel.html" %}
+{% block icerik %}
+<div class="kutu">
+    <h1>İki adımlı doğrulama</h1>
+    {% if hata %}<p class="durum kotu">{{ hata }}</p>{% endif %}
+    {% if qr %}
+    <p>Bu kodu Google Authenticator ile okut. Sadece ilk kurulumda gösterilir.</p>
+    <div class="qr">{{ qr|safe }}</div>
+    {% endif %}
+    <form method="post">
+        <label>Uygulamadaki 6 haneli kod
+            <input type="text" name="kod" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required autofocus>
+        </label>
+        <button>Doğrula</button>
+    </form>
+</div>
+{% endblock %}

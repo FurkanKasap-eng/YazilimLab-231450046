@@ -1,0 +1,12 @@
+{% extends "temel.html" %}
+{% block icerik %}
+<div class="kutu">
+    <h1>Yönetici girişi</h1>
+    {% if hata %}<p class="durum kotu">{{ hata }}</p>{% endif %}
+    <form method="post">
+        <label>Kullanıcı adı <input type="text" name="kullanici_adi" required></label>
+        <label>Şifre <input type="password" name="sifre" required></label>
+        <button>Devam et</button>
+    </form>
+</div>
+{% endblock %}

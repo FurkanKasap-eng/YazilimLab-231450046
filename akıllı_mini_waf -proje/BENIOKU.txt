@@ -1,0 +1,16 @@
+MINI WAF - CALISTIRMA
+
+1) Python kurulu olmali (python.org). Windows'ta kurarken "Add Python to PATH" kutusunu isaretle.
+2) Bu klasorde terminal ac ve yaz:
+       pip install -r requirements.txt
+       python app.py
+3) Tarayicida ac: http://127.0.0.1:8000
+
+Yonetici girisi:  admin  /  Admin123!
+Sonra cikan QR kodu Google Authenticator ile okut.
+
+Sifirlamak icin: programi kapat (Ctrl+C), veriler.db dosyasini sil, tekrar calistir.
+QR kod yeniden cikar. Telefondaki eski "Mini WAF" kaydini da sil.
+
+Not: Arama sorgusu ve arama yazisi bilerek acikli yazildi (WAF kapaliyken saldiriyi
+gostermek icin). Bu siteyi internete acma, sadece kendi bilgisayarinda kullan.
